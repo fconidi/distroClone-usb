@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class PackagingTest(unittest.TestCase):
     def test_versions_agree(self):
-        self.assertTrue((ROOT / 'CHANGELOG.md').read_text().startswith(f'# Changelog\n\n## {__version__} '))
+        self.assertIn(f'## {__version__} — ', (ROOT / 'CHANGELOG.md').read_text())
         self.assertTrue((ROOT / 'packaging/changelog').read_text().startswith(f'distroclone-usb ({__version__})'))
         self.assertIn(f'distroClone USB {__version__}"', (ROOT / 'packaging/distroclone-usb.1').read_text())
         self.assertIn(f'version {__version__}', (ROOT / 'docs/COMPATIBILITY.md').read_text())

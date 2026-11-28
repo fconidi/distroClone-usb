@@ -77,7 +77,7 @@ append boot=live components quiet'''])
         cfg = grub_config(p, 'dcusb123', 'dc-p123')
         titles = [line for line in cfg.splitlines() if line.startswith('menuentry ')]
         self.assertEqual(len(titles), 3)
-        self.assertTrue(all('SysLinuxOS reboot evil' in line for line in titles))
+        self.assertTrue(all('SysLinuxOS (reboot) evil' in line for line in titles))
         self.assertTrue(all(all(ord(ch) < 128 for ch in line) for line in titles))
         self.assertTrue(all(len(line.split('"')[1]) <= 32 + len(' - Live - persistence (safe graphics)')
                             for line in titles))

@@ -141,11 +141,25 @@ def grub_config(profile, data_label, persistence_label, mode='none', data_uuid=N
     if mode != 'none':
         validate_uuid(persist_uuid)
     text += unlock_search(data_label, data_uuid if mode == 'all' else None)
-    text += ['if [ -f ($root)/distroclone/assets/grub/theme.txt ]; then',
-             '    if insmod all_video && insmod gfxterm && insmod png && insmod gfxmenu && insmod font && loadfont ($root)/distroclone/assets/grub/unicode.pf2 && terminal_output gfxterm; then',
-             '        set theme=($root)/distroclone/assets/grub/theme.txt',
-             '        export theme',
-             '    fi', 'fi']
+    text += [
+        'if [ -f ($root)/distroclone/assets/grub/theme.txt ]; then',
+        '    if insmod all_video; then',
+        '        if insmod gfxterm; then',
+        '            if insmod png; then',
+        '                if insmod gfxmenu; then',
+        '                    if insmod font; then',
+        '                        if loadfont ($root)/distroclone/assets/grub/unicode.pf2; then',
+        '                            if terminal_output gfxterm; then',
+        '                                set theme=($root)/distroclone/assets/grub/theme.txt',
+        '                                export theme',
+        '                            fi',
+        '                        fi',
+        '                    fi',
+        '                fi',
+        '            fi',
+        '        fi',
+        '    fi',
+        'fi']
     if profile.family == 'debian':
         base = 'findiso=/distroclone/live.iso'
         persistent = f'persistence persistence-label={persistence_label}'

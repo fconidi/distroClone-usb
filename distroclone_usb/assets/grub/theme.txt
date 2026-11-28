@@ -4,9 +4,6 @@ title-text: ""
 title-color: "#e9f2ff"
 message-color: "#d9e7fb"
 message-bg-color: "#071b38"
-terminal-font: "Unifont Regular 16"
-terminal-left: "#d9e7fb"
-terminal-bg: "#071b38"
 
 + image {
   left = 50%-128
@@ -28,7 +25,7 @@ terminal-bg: "#071b38"
 }
 
 + label {
-  top = 25% + 140
+  top = 25%+140
   left = 0
   width = 100%
   height = 30

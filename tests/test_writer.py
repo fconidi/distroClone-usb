@@ -37,7 +37,7 @@ class WriterTest(unittest.TestCase):
             self.assertEqual((paths['data'] / 'distroclone/assets/grub/unicode.pf2').read_bytes(),
                              b'fake unicode font')
             args = calls[0]
-            modules = args[args.index('--modules=') + 1]
+            modules = next(arg.split('=', 1)[1] for arg in args if arg.startswith('--modules='))
             self.assertIn('linux', modules)
             for module in ('gfxterm', 'gfxmenu', 'all_video', 'png', 'font'):
                 self.assertIn(module, modules)
@@ -66,7 +66,7 @@ class WriterTest(unittest.TestCase):
                 install_boot(Profile('debian', 'Debian', '/live/vmlinuz',
                                      ('/live/initrd.img',), ('boot=live',), 'persistence'),
                              paths, 'dcusb123', 'dc-p123', FakeRunner())
-            modules = calls[0][calls[0].index('--modules=') + 1]
+            modules = next(arg.split('=', 1)[1] for arg in calls[0] if arg.startswith('--modules='))
             self.assertIn('linux', modules)
             self.assertNotIn('gfxterm', modules)
             self.assertIn('--fonts=', calls[0])
