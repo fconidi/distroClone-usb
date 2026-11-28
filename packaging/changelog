@@ -1,3 +1,9 @@
+distroclone-usb (0.4.0) unstable; urgency=medium
+
+  * Add a blue GRUB menu with the detected distribution name and a graphical logo.
+
+ -- Franco Conidi <fconidi@gmail.com>  Sat, 28 Nov 2026 18:13:41 +0100
+
 distroclone-usb (0.3.3) unstable; urgency=medium
 
   * Show a Close button once the USB has been created and verified.

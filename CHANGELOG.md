@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-11-28
 
-- Add a blue GRUB menu with the detected distribution name and an optional graphical theme.
+- Add a blue GRUB menu with the detected distribution name and a graphical logo.
 
 ## 0.3.3 — 2026-11-11
 
