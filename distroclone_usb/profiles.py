@@ -116,11 +116,24 @@ def detect_profile(files, configurations, info=''):
     raise UnsupportedISO(tr('No compatible live profile found in the ISO boot menus.'))
 
 
+def safe_distribution_name(value):
+    """Reduce ISO metadata to bounded, harmless ASCII suitable for a GRUB title."""
+    value = re.sub(r'\s+', ' ', value or '').strip()
+    value = re.sub(r'[^A-Za-z0-9 ._+()\-]', ' ', value)
+    value = re.sub(r'\s+', ' ', value).strip()
+    return (value[:32].rstrip() or 'Linux Live')
+
+
 def grub_config(profile, data_label, persistence_label, mode='none', data_uuid=None, persist_uuid=None):
     for label in (data_label, persistence_label):
         if not re.fullmatch(r'[A-Za-z0-9\-]{1,16}', label):
             raise ValueError(tr('Invalid filesystem label.'))
-    text = ['set default=0', 'set timeout=10', 'insmod part_gpt', 'insmod ext2',
+    text = ['set default=0', 'set timeout=10',
+            'set menu_color_normal="light-gray/blue"',
+            'set menu_color_highlight="white/blue"',
+            'set color_normal="light-gray/blue"',
+            'set color_highlight="white/blue"',
+            'insmod part_gpt', 'insmod ext2',
             'insmod iso9660', 'insmod loopback']
     if mode == 'all':
         text += ['insmod ' + module for module in encryption_modules(mode).split()]
@@ -128,6 +141,11 @@ def grub_config(profile, data_label, persistence_label, mode='none', data_uuid=N
     if mode != 'none':
         validate_uuid(persist_uuid)
     text += unlock_search(data_label, data_uuid if mode == 'all' else None)
+    text += ['if [ -f ($root)/distroclone/assets/grub/theme.txt ]; then',
+             '    if insmod all_video && insmod gfxterm && insmod png && insmod gfxmenu && insmod font && loadfont ($root)/distroclone/assets/grub/unicode.pf2 && terminal_output gfxterm; then',
+             '        set theme=($root)/distroclone/assets/grub/theme.txt',
+             '        export theme',
+             '    fi', 'fi']
     if profile.family == 'debian':
         base = 'findiso=/distroclone/live.iso'
         persistent = f'persistence persistence-label={persistence_label}'
@@ -140,13 +158,14 @@ def grub_config(profile, data_label, persistence_label, mode='none', data_uuid=N
     args = ' '.join(profile.arguments)
     data_option = (f' dcusb.data-uuid={data_uuid} live-media=/dev/mapper/dcusb_data'
                    if mode == 'all' else '')
+    distro_name = safe_distribution_name(profile.name)
     for title, extra in [('Live - persistence', persistent),
                          ('Live - temporary session', temporary),
                          ('Live - persistence (safe graphics)', persistent + ' nomodeset')]:
         language_option = f' dcusb.lang={get_language()}' if mode != 'none' else ''
         persist_option = (f' dcusb.persist-uuid={persist_uuid}'
                           if mode != 'none' and extra != temporary else '')
-        text += [f'menuentry "distroClone USB: {tr(title)}" {{',
+        text += [f'menuentry "{distro_name} - {tr(title)}" {{',
                  '    loopback loop /distroclone/live.iso',
                  f'    linux (loop){profile.kernel} {args} {base} {extra}{data_option}{persist_option}{language_option}',
                  '    initrd ' + ' '.join(f'(loop){p}' for p in profile.initrds)

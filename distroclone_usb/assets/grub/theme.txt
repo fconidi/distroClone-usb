@@ -1,0 +1,49 @@
+# GRUB 2 graphical menu theme for distroClone USB.
+desktop-color: "#071b38"
+title-text: ""
+title-color: "#e9f2ff"
+message-color: "#d9e7fb"
+message-bg-color: "#071b38"
+terminal-font: "Unifont Regular 16"
+terminal-left: "#d9e7fb"
+terminal-bg: "#071b38"
+
++ image {
+  left = 50%-128
+  top = 25%-128
+  width = 256
+  height = 256
+  file = "/distroclone/assets/grub/logo.png"
+}
+
++ label {
+  top = 0
+  left = 0
+  width = 100%
+  height = 1
+  text = ""
+  font = "Unifont Regular 16"
+  color = "#071b38"
+  align = "center"
+}
+
++ label {
+  top = 25% + 140
+  left = 0
+  width = 100%
+  height = 30
+  text = "distroClone USB"
+  font = "Unifont Regular 16"
+  color = "#e9f2ff"
+  align = "center"
+}
+
++ boot_menu {
+  left = 20%
+  top = 50%
+  width = 60%
+  height = 40%
+  item_font = "Unifont Regular 16"
+  item_color = "#d9e7fb"
+  selected_item_color = "#ffffff"
+}

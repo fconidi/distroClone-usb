@@ -5,10 +5,94 @@ import unittest
 from unittest.mock import patch
 
 from distroclone_usb import writer
-from distroclone_usb.writer import Runner, assert_same_device, copy_verified, mount_volumes, partition_path
+from distroclone_usb.writer import Runner, assert_same_device, copy_verified, install_boot, mount_volumes, partition_path
 
 
 class WriterTest(unittest.TestCase):
+    def test_boot_assets_and_graphics_are_installed_when_grub_assets_exist(self):
+        from distroclone_usb.profiles import Profile
+        calls = []
+        class FakeRunner:
+            def run(self, *args, **kwargs):
+                calls.append(args)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            module_root = root / 'modules'
+            font_root = root / 'fonts'
+            module_root.mkdir()
+            font_root.mkdir()
+            for module in ('all_video', 'gfxterm', 'gfxmenu', 'png', 'font'):
+                (module_root / (module + '.mod')).write_bytes(module.encode())
+            (font_root / 'unicode.pf2').write_bytes(b'fake unicode font')
+            paths = {key: root / key for key in ('data', 'efi', 'persist')}
+            for path in paths.values():
+                path.mkdir()
+            with patch.object(writer, 'GRUB_MODULE_ROOT', module_root), \
+                    patch.object(writer, 'GRUB_FONT_ROOT', font_root):
+                install_boot(Profile('debian', 'Debian', '/live/vmlinuz',
+                                     ('/live/initrd.img',), ('boot=live',), 'persistence'),
+                             paths, 'dcusb123', 'dc-p123', FakeRunner())
+            self.assertTrue((paths['data'] / 'distroclone/assets/grub/theme.txt').is_file())
+            self.assertTrue((paths['data'] / 'distroclone/assets/grub/logo.png').is_file())
+            self.assertEqual((paths['data'] / 'distroclone/assets/grub/unicode.pf2').read_bytes(),
+                             b'fake unicode font')
+            args = calls[0]
+            modules = args[args.index('--modules=') + 1]
+            self.assertIn('linux', modules)
+            for module in ('gfxterm', 'gfxmenu', 'all_video', 'png', 'font'):
+                self.assertIn(module, modules)
+            self.assertNotIn('loadfont', modules)
+            self.assertIn('--fonts=unicode', args)
+            cfg = (paths['data'] / 'boot/grub/grub.cfg').read_text()
+            self.assertIn('set theme=($root)/distroclone/assets/grub/theme.txt', cfg)
+
+    def test_boot_assets_fall_back_to_text_menu_without_grub_graphics_inputs(self):
+        from distroclone_usb.profiles import Profile
+        calls = []
+        class FakeRunner:
+            def run(self, *args, **kwargs):
+                calls.append(args)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            module_root = root / 'modules'
+            font_root = root / 'fonts'
+            module_root.mkdir()
+            font_root.mkdir()
+            paths = {key: root / key for key in ('data', 'efi', 'persist')}
+            for path in paths.values():
+                path.mkdir()
+            with patch.object(writer, 'GRUB_MODULE_ROOT', module_root), \
+                    patch.object(writer, 'GRUB_FONT_ROOT', font_root):
+                install_boot(Profile('debian', 'Debian', '/live/vmlinuz',
+                                     ('/live/initrd.img',), ('boot=live',), 'persistence'),
+                             paths, 'dcusb123', 'dc-p123', FakeRunner())
+            modules = calls[0][calls[0].index('--modules=') + 1]
+            self.assertIn('linux', modules)
+            self.assertNotIn('gfxterm', modules)
+            self.assertIn('--fonts=', calls[0])
+
+    def test_encrypted_boot_config_paths_are_data_root_relative_in_both_configs(self):
+        from distroclone_usb.profiles import Profile
+        class FakeRunner:
+            def run(self, *args, **kwargs):
+                pass
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            paths = {key: root / key for key in ('data', 'efi', 'persist')}
+            for path in paths.values():
+                path.mkdir()
+            install_boot(Profile('debian', 'Debian', '/live/vmlinuz',
+                                ('/live/initrd.img',), ('boot=live',), 'persistence'),
+                         paths, 'dcusb123', 'dc-p123', FakeRunner(), mode='all',
+                         data_uuid='12345678-1234-1234-1234-123456789abc',
+                         persist_uuid='abcdefab-cdef-abcd-efab-cdefabcdefab')
+            configs = [paths['data'] / 'boot/grub/grub.cfg', paths['efi'] / 'boot/grub/grub.cfg']
+            for path in configs:
+                cfg = path.read_text()
+                self.assertIn('set theme=($root)/distroclone/assets/grub/theme.txt', cfg)
+                self.assertIn('loadfont ($root)/distroclone/assets/grub/unicode.pf2', cfg)
+                self.assertIn('search --no-floppy --label --set=root dcusb123', cfg)
+
     def test_hotplug_replacement_aborts_before_boot_sector_write(self):
         with patch('distroclone_usb.writer.inventory', return_value=[]):
             with self.assertRaisesRegex(ValueError, 'disconnected'):

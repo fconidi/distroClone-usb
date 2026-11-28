@@ -69,3 +69,25 @@ append boot=live components quiet'''])
         with self.assertRaises(UnsupportedISO):
             detect_profile(files, ['linux /casper/vmlinuz boot=casper\ninitrd /casper/initrd'],
                            'Ubuntu-Server 24.04 LTS')
+
+    def test_grub_titles_include_sanitized_distribution_name(self):
+        from distroclone_usb.profiles import Profile
+        p = Profile('debian', '  SysLinuxOS\n$(reboot); { evil }\u00e9  ',
+                    '/live/vmlinuz', ('/live/initrd.img',), ('boot=live',), 'persistence')
+        cfg = grub_config(p, 'dcusb123', 'dc-p123')
+        titles = [line for line in cfg.splitlines() if line.startswith('menuentry ')]
+        self.assertEqual(len(titles), 3)
+        self.assertTrue(all('SysLinuxOS reboot evil' in line for line in titles))
+        self.assertTrue(all(all(ord(ch) < 128 for ch in line) for line in titles))
+        self.assertTrue(all(len(line.split('"')[1]) <= 32 + len(' - Live - persistence (safe graphics)')
+                            for line in titles))
+
+    def test_grub_has_blue_text_fallback_and_fail_soft_graphics_theme(self):
+        p = detect_profile(DEBIAN_FILES, [DEBIAN_CFG], 'SysLinuxOS')
+        cfg = grub_config(p, 'dcusb123', 'dc-p123')
+        self.assertIn('set menu_color_normal=', cfg)
+        self.assertIn('set menu_color_highlight=', cfg)
+        self.assertIn('insmod gfxterm', cfg)
+        self.assertIn('set theme=($root)/distroclone/assets/grub/theme.txt', cfg)
+        self.assertIn('if [ -f ($root)/distroclone/assets/grub/theme.txt ]; then', cfg)
+        self.assertIn('white/blue', cfg)

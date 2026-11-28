@@ -4,9 +4,9 @@ from contextlib import ExitStack, contextmanager
 import fcntl
 import hashlib
 import os
+import shutil
 from pathlib import Path
 import re
-import shutil
 import stat
 import subprocess
 import tempfile
@@ -26,6 +26,8 @@ from .shared import prepare_shared
 SYSTEM_PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
 RUN_DIR = '/run/distroclone-usb'
 UDEV_RULES = '/run/udev/rules.d'
+GRUB_MODULE_ROOT = Path('/usr/lib/grub/x86_64-efi')
+GRUB_FONT_ROOT = Path('/usr/share/grub')
 TOOLS = ('lsblk', 'sfdisk', 'blkid', 'blockdev', 'udevadm', 'mkfs.vfat', 'mkfs.ext4',
          'mount', 'umount', 'grub-install', 'grub-mkstandalone', 'xorriso')
 
@@ -202,12 +204,19 @@ def install_boot(profile, paths, data_label, persistence_label, runner,
                  mode='none', data_uuid=None, persist_uuid=None):
     boot = paths['data'] / 'boot/grub'
     boot.mkdir(parents=True)
+    assets = Path(__file__).parent / 'assets/grub'
+    installed_assets = paths['data'] / 'distroclone/assets/grub'
+    shutil.copytree(assets, installed_assets)
+    modules = ('all_video', 'gfxterm', 'gfxmenu', 'png', 'font')
+    available_modules = {module for module in modules
+                         if (GRUB_MODULE_ROOT / (module + '.mod')).is_file()}
+    fonts = list(GRUB_FONT_ROOT.glob('**/unicode.pf2'))
+    graphics_enabled = (len(available_modules) == len(modules) and bool(fonts))
+    if fonts:
+        shutil.copy2(fonts[0], installed_assets / 'unicode.pf2')
+    else:
+        graphics_enabled = False
     config = grub_config(profile, data_label, persistence_label, mode, data_uuid, persist_uuid)
-    (boot / 'grub.cfg').write_text(config)
-    if mode == 'all':
-        plain_boot = paths['efi'] / 'boot/grub'
-        plain_boot.mkdir(parents=True)
-        (plain_boot / 'grub.cfg').write_text(config)
     if profile.family == 'debian':
         (paths['persist'] / 'persistence.conf').write_text('/ union\n')
     early = paths['data'] / 'distroclone/early.cfg'
@@ -215,8 +224,16 @@ def install_boot(profile, paths, data_label, persistence_label, runner,
                      + '\nconfigfile ($root)/boot/grub/grub.cfg\n')
     efi = paths['efi'] / 'EFI/BOOT'
     efi.mkdir(parents=True)
-    runner.run('grub-mkstandalone', '--format=x86_64-efi', '--locales=', '--fonts=',
-               '--modules=part_gpt fat ext2 iso9660 loopback normal linux search search_label configfile '
+    graphics_modules = ' '.join(module for module in modules if module in available_modules)
+    (boot / 'grub.cfg').write_text(config)
+    if mode == 'all':
+        plain_boot = paths['efi'] / 'boot/grub'
+        plain_boot.mkdir(parents=True, exist_ok=True)
+        (plain_boot / 'grub.cfg').write_text(config)
+    embedded_modules = 'part_gpt fat ext2 iso9660 loopback normal linux search search_label configfile'
+    font_option = ('--fonts=unicode' if graphics_enabled else '--fonts=')
+    runner.run('grub-mkstandalone', '--format=x86_64-efi', '--locales=', font_option,
+               '--modules=' + embedded_modules + (' ' + graphics_modules if graphics_enabled else '') + ' '
                + encryption_modules(mode),
                '--output=' + str(efi / 'BOOTX64.EFI'), 'boot/grub/grub.cfg=' + str(early))
 

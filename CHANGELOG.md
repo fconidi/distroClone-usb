@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a blue GRUB menu with the detected distribution name and an optional graphical theme.
+
 ## 0.3.3 — 2026-11-11
 
 - Show a Close button once the USB has been created and verified.
