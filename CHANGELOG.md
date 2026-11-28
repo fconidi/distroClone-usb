@@ -2,7 +2,8 @@
 
 ## 0.4.0 — 2026-11-28
 
-- Add a blue GRUB menu with the detected distribution name and a graphical logo.
+- Add a dark-blue GRUB menu with the detected distribution name, centered product
+  logo when graphics are available, and a readable text fallback.
 
 ## 0.3.3 — 2026-11-11
 

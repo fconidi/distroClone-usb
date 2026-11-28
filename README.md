@@ -18,7 +18,7 @@ desktop ISO. Companion to **distroClone** (ISO creation) and
 Download the Debian package from the [latest release](https://github.com/fconidi/distroClone-usb/releases/latest), then install it:
 
 ```bash
-sudo apt install ./distroclone-usb_0.3.3_all.deb
+sudo apt install ./distroclone-usb_0.4.0_all.deb
 distroclone-usb
 ```
 
@@ -36,6 +36,10 @@ normal user; only the fixed writer helper runs as administrator.
 The boot menu provides persistent, temporary and safe-graphics sessions.
 Changes to applications, settings and files persist; a live USB is not a full
 installation, and kernel/initramfs upgrades are not guaranteed to take effect.
+The generated GRUB menu uses a dark-blue background and includes the detected
+distribution name in the persistent-session entry. When graphical GRUB support
+is available, it displays a centered DistroClone USB logo; otherwise it keeps a
+readable text menu.
 The tool creates an **unsigned x86-64 UEFI** loader and a **Legacy BIOS** loader.
 **Disable Secure Boot** to use the generated USB. See
 [compatibility](docs/COMPATIBILITY.md) for implemented and verified combinations.
